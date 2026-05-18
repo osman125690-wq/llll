@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>بنك الأسئلة - Grammar & Medical & Reading</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: linear-gradient(135deg, #0a1a2e 0%, #0d2b3e 100%);
+            font-family: 'Segoe UI', 'Tajawal', 'Cairo', sans-serif;
+            min-height: 100vh;
+            color: #eef4ff;
+            padding: 20px;
+        }
+        .container { max-width: 800px; margin: 0 auto; }
+        .main-btn, .stage-btn, .nav-btn {
+            background: #1e5a7a;
+            border: none;
+            padding: 10px 20px;
+            margin: 5px;
+            border-radius: 30px;
+            color: white;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        .stage-btn { background: #0e3752; }
+        .back-btn { background: #3a6b47; border: none; padding: 10px 20px; border-radius: 30px; color: white; cursor: pointer; margin-bottom: 15px; display: inline-block; }
+        .quiz-card { background: #0b1e2c; border-radius: 20px; padding: 20px; border: 1px solid #2b5c7c; margin-top: 20px; display: none; }
+        .quiz-card.active { display: block; }
+        .question-text { font-size: 18px; font-weight: bold; margin-bottom: 20px; border-bottom: 1px solid #2c6285; padding-bottom: 10px; line-height: 1.6; }
+        .option-item { background: #0e2638; border-radius: 15px; padding: 12px; margin: 8px 0; border: 1px solid #2d6385; cursor: pointer; }
+        .option-correct { background: #10b981; border-color: #10b981; }
+        .option-wrong { background: #ef4444; border-color: #ef4444; }
+        .complete-input { width: 100%; padding: 12px; border-radius: 15px; background: #0e2638; border: 1px solid #2d6385; color: white; margin: 10px 0; }
+        .feedback { background: #021a28; border-radius: 12px; padding: 12px; margin: 10px 0; border-right: 4px solid #3b82f6; }
+        .feedback.correct { border-right-color: #10b981; background: #06212e; }
+        .feedback.wrong { border-right-color: #ef4444; background: #1f1a2e; }
+        .score-board { background: #071e2c; padding: 5px 15px; border-radius: 25px; display: inline-block; margin-bottom: 15px; }
+        .nav-buttons { display: flex; gap: 10px; margin-top: 20px; }
+        .nav-btn { flex: 1; }
+        .passage-box { background: #0a2a3c; padding: 15px; border-radius: 15px; margin-bottom: 15px; border-right: 4px solid #1e5a7a; line-height: 1.6; max-height: 350px; overflow-y: auto; font-size: 14px; }
+        .hidden { display: none; }
+        .double-input { display: flex; gap: 10px; margin: 10px 0; flex-wrap: wrap; }
+        .double-input input { flex: 1; min-width: 120px; padding: 12px; border-radius: 15px; background: #0e2638; border: 1px solid #2d6385; color: white; }
+        ::placeholder { color: #8bb3cc; opacity: 0.7; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div id="mainMenu">
+        <div style="text-align:center; margin-bottom:20px;"><h2>📚 بنك الأسئلة</h2></div>
+        <div style="display:flex; flex-wrap:wrap; gap:10px; justify-content:center;">
+            <button class="main-btn" id="grammarBtn">📖 Grammar (اختر)</button>
+            <button class="main-btn" id="medicalBtn">🩺 Medical (أكمل)</button>
+            <button class="main-btn" id="readingBtn">📖 Reading (صح/خطأ)</button>
+        </div>
+    </div>
+
+    <div id="stagesMenu" class="hidden">
+        <button class="back-btn" onclick="backToMain()">🏠 رجوع للرئيسية</button>
+        <div id="stagesList" style="margin-top:20px; text-align:center;"></div>
+    </div>
+
+    <div id="quizArea" class="quiz-card">
+        <button class="back-btn" onclick="backToStages()" style="margin-bottom:15px;">🔙 رجوع للمراحل</button>
+        <div class="score-board" id="scoreDisplay">⭐ 0/0</div>
+        <div id="passageDiv"></div>
+        <div class="question-text" id="questionText"></div>
+        <div id="optionsDiv"></div>
+        <div id="feedbackDiv"></div>
+        <div class="nav-buttons">
+            <button class="nav-btn" id="prevBtn">◀ السابق</button>
+            <button class="nav-btn" id="nextBtn">التالي ▶</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// ===================== البيانات =====================
+
+// Grammar (50 سؤال)
+const grammarData = [
+    { text: "He doesn't (play - plays - playing) football.", opts: ["play", "plays", "playing"], ans: "play", exp: "بعد doesn't يأتي المصدر" },
+    { text: "I (do - did - done) my homework every day.", opts: ["do", "did", "done"], ans: "do", exp: "every day → مضارع" },
+    { text: "They (do - does - done) believe in fairies.", opts: ["do", "does", "done"], ans: "do", exp: "They + do" },
+    { text: "(Do - Does - Done) you like olive?", opts: ["Do", "Does", "Done"], ans: "Do", exp: "You + Do" },
+    { text: "(Does - Do - Did) she go to school daily?", opts: ["Does", "Do", "Did"], ans: "Does", exp: "She + Does" },
+    { text: "I (do - did - done) my exercise yesterday.", opts: ["do", "did", "done"], ans: "did", exp: "yesterday → ماضي" },
+    { text: "He never (play - plays - playing) football.", opts: ["play", "plays", "playing"], ans: "plays", exp: "He + never + s" },
+    { text: "She doesn't (eats - eat - eating) pizza.", opts: ["eats", "eat", "eating"], ans: "eat", exp: "بعد doesn't مصدر" },
+    { text: "She never (eat - eats - eating) pizza.", opts: ["eat", "eats", "eating"], ans: "eats", exp: "She + never + s" },
+    { text: "They don't (go - goes - going) to school on Friday.", opts: ["go", "goes", "going"], ans: "go", exp: "بعد don't مصدر" },
+    { text: "They never (go - goes - going) to school on Friday.", opts: ["go", "goes", "going"], ans: "go", exp: "They + never + مصدر" },
+    { text: "I don't (like - likes - liking) playing tennis.", opts: ["like", "likes", "liking"], ans: "like", exp: "بعد don't مصدر" },
+    { text: "When does he (get up - gets up - getting up) in the morning?", opts: ["get up", "gets up", "getting up"], ans: "get up", exp: "بعد does مصدر" },
+    { text: "Does John play guitar? Yes, he (do - did - does).", opts: ["do", "did", "does"], ans: "does", exp: "اختصار" },
+    { text: "Does (he - we - they) go to school daily?", opts: ["he", "we", "they"], ans: "he", exp: "Does مع he/she/it" },
+    { text: "Sarah (didn't - wasn't - was) break the plate.", opts: ["didn't", "wasn't", "was"], ans: "didn't", exp: "نفي الماضي" },
+    { text: "Where do they (work - works - working)?", opts: ["work", "works", "working"], ans: "work", exp: "بعد do مصدر" },
+    { text: "The sun (rises - rise - is rising) from the east.", opts: ["rises", "rise", "is rising"], ans: "rises", exp: "حقيقة علمية" },
+    { text: "The sun doesn't (rise - rises - rising) from the west.", opts: ["rise", "rises", "rising"], ans: "rise", exp: "بعد doesn't مصدر" },
+    { text: "I never (go - goes - went) to school on Friday.", opts: ["go", "goes", "went"], ans: "go", exp: "I + never + مصدر" },
+    { text: "The sun never (rises - rise - rising) from the west.", opts: ["rises", "rise", "rising"], ans: "rises", exp: "The sun + never + s" },
+    { text: "Water (boil - boils - is boiling) at 100°C.", opts: ["boil", "boils", "is boiling"], ans: "boils", exp: "حقيقة علمية" },
+    { text: "Water doesn't (boil - boils - is boiling) at 70°C.", opts: ["boil", "boils", "is boiling"], ans: "boil", exp: "بعد doesn't مصدر" },
+    { text: "Water never (boil - boils - is boiling) at 70°C.", opts: ["boil", "boils", "is boiling"], ans: "boils", exp: "حقيقة علمية" },
+    { text: "Water (freeze - freezes - is freezing) at 0°C.", opts: ["freeze", "freezes", "is freezing"], ans: "freezes", exp: "حقيقة علمية" },
+    { text: "Water doesn't (freeze - freezes - is freezing) at 10°C.", opts: ["freeze", "freezes", "is freezing"], ans: "freeze", exp: "بعد doesn't مصدر" },
+    { text: "Do they (agree - agrees - agreeing) with you?", opts: ["agree", "agrees", "agreeing"], ans: "agree", exp: "بعد Do مصدر" },
+    { text: "The bus to Alexandria (leave - leaves - leaving) at 8 pm.", opts: ["leave", "leaves", "leaving"], ans: "leaves", exp: "موعد محدد" },
+    { text: "Every day, they (go - goes - going) to school on foot.", opts: ["go", "goes", "going"], ans: "go", exp: "They + مصدر" },
+    { text: "He (reads - read - did read) in bed every night.", opts: ["reads", "read", "did read"], ans: "reads", exp: "He + s" },
+    { text: "Your exam (starts - starting - start) at 10 am.", opts: ["starts", "starting", "start"], ans: "starts", exp: "موعد محدد" },
+    { text: "Every week, Hala (wash - washing - washes) her car.", opts: ["wash", "washing", "washes"], ans: "washes", exp: "Hala + es" },
+    { text: "I'm (travelling - travel - travelled) to Cairo right now.", opts: ["travelling", "travel", "travelled"], ans: "travelling", exp: "مضارع مستمر" },
+    { text: "Now, they (are watching - watch - watched) TV.", opts: ["are watching", "watch", "watched"], ans: "are watching", exp: "مضارع مستمر" },
+    { text: "He (is studying - isn't studying - study) at the moment, he is sleeping.", opts: ["is studying", "isn't studying", "study"], ans: "isn't studying", exp: "هو نائم" },
+    { text: "I (go - went - met) to Paris last summer.", opts: ["go", "went", "met"], ans: "went", exp: "ماضي" },
+    { text: "They (get - got - has gotten) home very late last night.", opts: ["get", "got", "has gotten"], ans: "got", exp: "ماضي" },
+    { text: "I (go - gone - went) to the supermarket three days ago.", opts: ["go", "gone", "went"], ans: "went", exp: "ماضي" },
+    { text: "Once, I (visit - have visited - visited) the opera.", opts: ["visit", "have visited", "visited"], ans: "visited", exp: "ماضي" },
+    { text: "In ancient times, the pharaohs (built - have built - build) pyramids.", opts: ["built", "have built", "build"], ans: "built", exp: "ماضي" },
+    { text: "Ahmed (was - wasn't - were) wrong, he was right.", opts: ["was", "wasn't", "were"], ans: "wasn't", exp: "لم يكن مخطئا" },
+    { text: "When he was a boy, he never (lie - lay - lied) to me.", opts: ["lie", "lay", "lied"], ans: "lied", exp: "ماضي" },
+    { text: "He didn't (break - broke - broken) the chair.", opts: ["break", "broke", "broken"], ans: "break", exp: "بعد didn't مصدر" },
+    { text: "I (had - didn't have - had had) meat for lunch yesterday.", opts: ["had", "didn't have", "had had"], ans: "didn't have", exp: "لم أتناول" },
+    { text: "She (was - did - didn't) upset with her job.", opts: ["was", "did", "didn't"], ans: "was", exp: "كانت مستاءة" },
+    { text: "Why (didn't - did - do) go to club yesterday?", opts: ["didn't", "did", "do"], ans: "didn't", exp: "لماذا لم تذهب" },
+    { text: "My brother (never had - have - has) a holiday last summer.", opts: ["never had", "have", "has"], ans: "never had", exp: "لم يحصل" },
+    { text: "I wish you (parked - didn't park - haven't parked) your car here.", opts: ["parked", "didn't park", "haven't parked"], ans: "didn't park", exp: "أتمنى أنك لم تركن" },
+    { text: "I wish I (had - has - have) a car.", opts: ["had", "has", "have"], ans: "had", exp: "أتمنى لو كان" }
+];// Medical (26 سؤال) - السؤال 5 و 6 بنقطتين
+const medicalData = [
+    { text: "When a patient's kidneys are unable to concentrate urine or excrete urine, accordingly the patient is suffering from ______.", ans: ["renal failure"], exp: "فشل كلوي", type: "single" },
+    { text: "When the urine backs up into the kidneys, the condition is known as ______.", ans: ["hydronephrosis"], exp: "ارتجاع البول إلى الكلى", type: "single" },
+    { text: "When an incision is made into the urinary bladder, the procedure is known as ______.", ans: ["cystotomy"], exp: "شق المثانة", type: "single" },
+    { text: "Pyleogram refers to ______.", ans: ["x-ray of kidney and ureter"], exp: "أشعة على الكلى والحالب", type: "single" },
+    { text: "When the kidney is in an abnormal position, the ______ treats the condition with ______.", ans: ["urologist", "nephropexy"], exp: "أخصائي مسالك بولية - تثبيت الكلى", type: "double" },
+    { text: "When the ______ examines the interior of the urinary bladder, the procedure is referred to as ______.", ans: ["urologist", "cystoscopy"], exp: "أخصائي مسالك بولية - منظار المثانة", type: "double" },
+    { text: "Inflammation of the brain is called ______.", ans: ["encephalitis"], exp: "التهاب المخ", type: "single" },
+    { text: "When an infant is born without a brain, the diagnosis is ______.", ans: ["anencephaly"], exp: "انعدام المخ", type: "single" },
+    { text: "Neuritis refers to ______.", ans: ["inflammation of a nerve"], exp: "التهاب العصب", type: "single" },
+    { text: "Recording the electrical activity of the brain is referred to as ______.", ans: ["electroencephalogram"], exp: "رسم المخ", type: "single" },
+    { text: "______ refers to paralysis of one side of the body.", ans: ["hemiplegia"], exp: "شلل نصفي", type: "single" },
+    { text: "A patient with meningomyelocele is referred to a ______ for treating the condition.", ans: ["neurosurgeon"], exp: "جراح أعصاب", type: "single" },
+    { text: "______ refers to a tumor of bone tissue.", ans: ["osteoma"], exp: "ورم عظمي", type: "single" },
+    { text: "A cell that builds bone tissue is referred to as ______.", ans: ["osteoblast"], exp: "بانية العظم", type: "single" },
+    { text: "The procedure of surgical reconstruction of a joint is referred to as ______.", ans: ["arthroplasty"], exp: "تجميل المفصل", type: "single" },
+    { text: "A tumor formed of muscle tissue is called ______.", ans: ["myoma"], exp: "ورم عضلي", type: "single" },
+    { text: "______ refers to an increase in size & strength of muscles.", ans: ["hypertrophy"], exp: "تضخم", type: "single" },
+    { text: "Surgical removal of the uterus is referred to as ______.", ans: ["hysterectomy"], exp: "استئصال الرحم", type: "single" },
+    { text: "______ refers to inflammation of the fallopian tube.", ans: ["salpingitis"], exp: "التهاب قناة فالوب", type: "single" },
+    { text: "Blood in the uterine tube is referred to as ______.", ans: ["hematosalpinx"], exp: "دم في القناة", type: "single" },
+    { text: "______ refers to surgical removal of one or both ovaries.", ans: ["oophorectomy"], exp: "استئصال المبيض", type: "single" },
+    { text: "Cessation of regular menstrual periods is referred to as ______.", ans: ["menopause"], exp: "انقطاع الطمث", type: "single" },
+    { text: "Inflammation of the testis is known as ______.", ans: ["orchitis"], exp: "التهاب الخصية", type: "single" },
+    { text: "______ is the male sex hormone.", ans: ["testosterone"], exp: "هرمون الذكورة", type: "single" },
+    { text: "______ refers to surgical removal of the prostate.", ans: ["prostatectomy"], exp: "استئصال البروستاتا", type: "single" },
+    { text: "Surgical removal of the vas deferens is referred to as ______.", ans: ["vasectomy"], exp: "قطع الأسهر", type: "single" }
+];
+
+// Reading (3 قطع كاملة بدون اختصار)
+const readingData = [
+    { title: "🦟 Zika Virus Outbreak", passage: "The World Health Organization (WHO) has warned that the Zika virus outbreak in Latin America could turn into a global pandemic. Many scientists say the outbreak could be more serious than the Ebola virus. Ebola killed over 11,000 people in West Africa in 2014 and 2015. The WHO estimated that the Zika virus could infect four million people by the end of 2016. The virus has been advancing across South and Central America in the past year. Dr Margaret Chan, Director-General of the WHO, warned that Zika is 'spreading explosively'. She added that it has quickly gone from being a mild threat to being frightening. Warmer weather means the mosquito that carries the virus is also spreading worldwide. The Zika virus is linked to a large rise in birth defects in Brazil and surrounding countries. In particular, scientists say it causes a disease called microcephaly. This is where a baby is born with a smaller head than normal, and with brain damage. Health officials in Brazil reported that around 4,000 babies were born with microcephaly last year. This compares to fewer than 150 cases in 2014. There is no vaccine for Zika and it will be difficult to find one.", questions: [
+        { text: "The WHO has announced there is a global Zika virus pandemic.", ans: false, exp: "حذرت فقط" },
+        { text: "The Ebola virus killed over 10,000 people in West Africa.", ans: true, exp: "قتل أكثر من 11,000" },
+        { text: "The WHO said four million people could have the Zika virus in 2016.", ans: true, exp: "قد يصيب 4 ملايين" },
+        { text: "The article says the mosquito with the Zika virus likes cold weather.", ans: false, exp: "تحب الطقس الدافئ" },
+        { text: "The Zika virus is linked to many birth defects in South America.", ans: true, exp: "مرتبط بعيوب خلقية" },
+        { text: "Microcephaly is where a baby is born with a larger than average head.", ans: false, exp: "رأس أصغر من الطبيعي" },
+        { text: "There were 150 cases of microcephaly in Brazil in 2014.", ans: false, exp: "أقل من 150 حالة" },
+        { text: "A doctor does not want to test a vaccine on pregnant women.", ans: true, exp: "كابوس عملي وأخلاقي" }
+    ]},
+    { title: "🧬 Addiction May Be Hereditary", passage: "Scientists have discovered that addictions may be hereditary. A team from Britain's University of Cambridge found that siblings of drug addicts share the same brain abnormalities as their drug-using brothers and sisters. The research team said these abnormal brain structures are linked to poor self-control and drug dependence. The researchers suggest that addiction is in some ways a 'disorder of the brain'. This may provide important new ways into helping people with problems of self-control when it comes to addictions. The study sought to find out if drugs changed the 'wiring' of the brain or whether the brains of drug addicts were wired differently from birth. Lead researcher Dr Karen Ersche told the BBC: 'It has long been known that not everyone who takes drugs becomes addicted.' She continued: 'It shows that drug addiction is not a choice of lifestyle, it is a disorder of the brain and we need to recognize this.'", questions: [
+        { text: "Scientists say that many addictions may be hereditary.", ans: true, exp: "قد تكون وراثية" },
+        { text: "Drug addicts can have the same brain abnormalities as their siblings.", ans: true, exp: "نفس التشوهات" },
+        { text: "Abnormal brain structures usually result in better self-control.", ans: false, exp: "ترتبط بضعف التحكم" },
+        { text: "The study may be able to help people control themselves better.", ans: true, exp: "قد تساعد" },
+        { text: "Everyone who takes drugs becomes addicted in some way.", ans: false, exp: "ليس كل من يتعاطى يدمن" },
+        { text: "A researcher said addiction is a brain disorder and not a choice.", ans: true, exp: "اضطراب في المخ" },
+        { text: "The researcher said one in fifty of us are drug addicts.", ans: false, exp: "لم يذكر هذا الرقم" },
+        { text: "The doctor knows why some siblings of drug addicts are not addicts.", ans: false, exp: "لا يعرف السبب" }
+    ]},
+    { title: "🚫 Ban Perfumes in Hospitals", passage: "Doctors in Canada have called for a ban on the use of perfumes and aftershaves in hospitals and clinics. They say the chemicals in the scents can trigger asthma and allergies. Research shows that over half of asthma attacks are caused by irritants such as powerful smells. Besides perfumes and aftershaves, these can include cigarette smoke, cleaning fluids and other strong fragrances and odors. Dr. Ken Flegel and Dr James Martin of McGill University in Canada wrote about the dangers of smells in hospital in the Canadian Medical Association Journal. They said: 'Hospital environments free from artificial scents should become a uniform policy, promoting the safety of patients, staff and visitors alike.' Strong smells affect many of us in one way or another. Around a third of people say they are physically affected by artificial scents worn by others. The doctors noted that this should be a serious concern in all hospitals. They wrote: 'While artificial scents are designed to make us more attractive, they may result in unintended harm to those who are vulnerable.'", questions: [
+        { text: "Doctors want to ban the use of perfumes in clinics.", ans: true, exp: "دعوا لمنعها" },
+        { text: "A third of asthma attacks are caused by things like strong smells.", ans: false, exp: "أكثر من النصف" },
+        { text: "The doctors who came up with the ban are from a Canadian university.", ans: true, exp: "من ماكجيل" },
+        { text: "The doctors said artificial scents are OK in hospitals and clinics.", ans: false, exp: "طلبوا منعها" },
+        { text: "Artificial smells affect around a third of us.", ans: true, exp: "حوالي الثلث" },
+        { text: "Doctors say artificial smells can harm people who are vulnerable.", ans: true, exp: "قد تضر الفئات الهشة" },
+        { text: "Doctors say artificial scents cause no problem to sensitive skin.", ans: false, exp: "تسبب مشاكل" },
+        { text: "Doctors say artificial scents will not worsen a patient's condition.", ans: false, exp: "قد تزيد الحالة سوءًا" }
+    ]}
+];// ===================== الدوال الرئيسية =====================
+let currentList = [], currentIndex = 0, currentType = "", currentStage = 0, currentPassage = null;
+let userAnswers = [], answered = false;
+
+function shuffle(arr) { for (let i = arr.length-1; i>0; i--) { let j = Math.floor(Math.random()*(i+1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; }
+
+function getGrammarStage(stage) {
+    let copy = [...grammarData];
+    if (stage === 1) return shuffle(copy.slice(0,20));
+    if (stage === 2) return shuffle(copy.slice(20,35));
+    return shuffle(copy.slice(35,50));
+}
+function getMedicalStage(stage) {
+    let copy = [...medicalData];
+    if (stage === 1) return shuffle(copy.slice(0,10));
+    if (stage === 2) return shuffle(copy.slice(10,18));
+    return shuffle(copy.slice(18,26));
+}
+function backToMain() {
+    document.getElementById("mainMenu").classList.remove("hidden");
+    document.getElementById("stagesMenu").classList.add("hidden");
+    document.getElementById("quizArea").classList.remove("active");
+}
+function backToStages() {
+    document.getElementById("quizArea").classList.remove("active");
+    document.getElementById("stagesMenu").classList.remove("hidden");
+}
+function showStages(type) {
+    currentType = type;
+    let html = "";
+    if (type === "grammar") {
+        html = `<button class="stage-btn" onclick="startStage(1,'grammar')">🎯 المرحلة 1 (20)</button>
+                <button class="stage-btn" onclick="startStage(2,'grammar')">⭐ المرحلة 2 (15)</button>
+                <button class="stage-btn" onclick="startStage(3,'grammar')">🏆 المرحلة 3 (15)</button>`;
+    } else if (type === "medical") {
+        html = `<button class="stage-btn" onclick="startStage(1,'medical')">🎯 المرحلة 1 (10)</button>
+                <button class="stage-btn" onclick="startStage(2,'medical')">⭐ المرحلة 2 (8)</button>
+                <button class="stage-btn" onclick="startStage(3,'medical')">🏆 المرحلة 3 (8)</button>`;
+    } else {
+        readingData.forEach((p, i) => { html += `<button class="stage-btn" onclick="startReading(${i})">📖 ${p.title}</button>`; });
+    }
+    document.getElementById("stagesList").innerHTML = html;
+    document.getElementById("mainMenu").classList.add("hidden");
+    document.getElementById("stagesMenu").classList.remove("hidden");
+}
+function startStage(stage, type) {
+    currentStage = stage;
+    if (type === "grammar") currentList = getGrammarStage(stage);
+    else currentList = getMedicalStage(stage);
+    currentIndex = 0; userAnswers = []; answered = false; currentPassage = null;
+    renderQuiz();
+}
+function startReading(index) {
+    currentPassage = readingData[index];
+    currentList = shuffle([...currentPassage.questions]);
+    currentIndex = 0; userAnswers = []; answered = false;
+    renderQuiz();
+}function renderQuiz() {
+    if (currentIndex >= currentList.length) {
+        let correct = userAnswers.filter(a=>a && a.correct).length;
+        let wrongList = "";
+        userAnswers.forEach((a, i) => {
+            if (a && !a.correct) {
+                wrongList += `<li style="margin-bottom:10px;"><strong>${currentList[i].text}</strong><br>✅ الإجابة الصحيحة: ${a.correctAns}<br>📘 ${a.exp}</li>`;
+            }
+        });
+        let wrongSection = wrongList ? `<div style="background:#071e2c; padding:15px; border-radius:15px; margin-top:15px;"><h3>❌ الأخطاء:</h3><ul style="list-style:none;">${wrongList}</ul></div>` : "<div style='background:#06212e; padding:15px; border-radius:15px; margin-top:15px;'>🎉 لا توجد أخطاء! إتقان رائع 🎉</div>";
+        document.getElementById("quizArea").innerHTML = `<button class="back-btn" onclick="backToStages()" style="margin-bottom:15px;">🔙 رجوع للمراحل</button>
+            <div style="text-align:center"><h2>🎉 انتهى الاختبار</h2><p>درجتك: ${correct}/${currentList.length}</p>${wrongSection}<button class="back-btn" onclick="backToStages()" style="margin-top:15px;">🏠 رجوع للمراحل</button></div>`;
+        document.getElementById("quizArea").classList.add("active");
+        return;
+    }
+    let q = currentList[currentIndex];
+    let correctCount = userAnswers.filter(a=>a && a.correct).length;
+    let passageHtml = currentPassage ? `<div class="passage-box"><strong>📖 ${currentPassage.title}</strong><br><span style="font-size:14px; line-height:1.6;">${currentPassage.passage}</span></div>` : "";
+    document.getElementById("scoreDisplay").innerHTML = `⭐ ${correctCount}/${currentList.length}`;
+    document.getElementById("passageDiv").innerHTML = passageHtml;
+    document.getElementById("questionText").innerHTML = `${currentIndex+1}. ${q.text}`;
+    
+    if (currentType === "medical" && !currentPassage) {
+        if (q.type === "double") {
+            document.getElementById("optionsDiv").innerHTML = `<div class="double-input"><input type="text" id="ans1" placeholder="الجزء الأول ..."><input type="text" id="ans2" placeholder="الجزء الثاني ..."></div><button id="submitAnswer" style="background:#3a6b47; width:100%; padding:10px; border-radius:15px; border:none; color:white;">🔍 تأكد</button>`;
+            document.getElementById("submitAnswer").onclick = () => checkDoubleMedical(q);
+        } else {
+            document.getElementById("optionsDiv").innerHTML = `<input type="text" id="answerInput" class="complete-input" placeholder="اكتب إجابتك هنا..."><button id="submitAnswer" style="background:#3a6b47; width:100%; padding:10px; border-radius:15px; border:none; color:white;">🔍 تأكد</button>`;
+            document.getElementById("submitAnswer").onclick = () => checkMedical(q);
+        }
+    } else if (currentType === "grammar" && !currentPassage) {
+        let optsHtml = "";
+        q.opts.forEach(opt => { 
+            optsHtml += `<div class="option-item" data-opt="${opt.replace(/'/g, "\\'")}" onclick="checkGrammar(this, '${opt.replace(/'/g, "\\'")}', '${q.ans.replace(/'/g, "\\'")}', '${q.exp.replace(/'/g, "\\'")}')">${opt}</div>`;
+        });
+        document.getElementById("optionsDiv").innerHTML = optsHtml;
+    } else {
+        let optsHtml = `<div class="option-item" onclick="checkReading(this, true, ${q.ans}, '${q.exp.replace(/'/g, "\\'")}')">✅ صح (True)</div>
+                        <div class="option-item" onclick="checkReading(this, false, ${q.ans}, '${q.exp.replace(/'/g, "\\'")}')">❌ خطأ (False)</div>`;
+        document.getElementById("optionsDiv").innerHTML = optsHtml;
+    }
+    
+    document.getElementById("feedbackDiv").innerHTML = "";
+    if (userAnswers[currentIndex]) {
+        let a = userAnswers[currentIndex];
+        document.getElementById("feedbackDiv").innerHTML = `<div class="feedback ${a.correct ? 'correct' : 'wrong'}"><strong>${a.correct ? '✅ صحيح' : '❌ خطأ'}</strong><br>📘 ${a.exp}</div>`;
+        answered = true;
+    } else answered = false;
+    
+    document.getElementById("quizArea").classList.add("active");
+    document.getElementById("stagesMenu").classList.add("hidden");
+}
+
+function checkGrammar(element, selected, correct, exp) {
+    if (answered) return;
+    let isCorrect = (selected === correct);
+    let allOpts = document.querySelectorAll("#optionsDiv .option-item");
+    allOpts.forEach(opt => opt.classList.remove("option-correct", "option-wrong"));
+    if (isCorrect) {
+        element.classList.add("option-correct");
+    } else {
+        element.classList.add("option-wrong");
+        allOpts.forEach(opt => {
+            if (opt.getAttribute("data-opt") === correct || opt.innerText === correct) {
+                opt.classList.add("option-correct");
+            }
+        });
+    }
+    userAnswers[currentIndex] = { correct: isCorrect, exp: exp, correctAns: correct };
+    document.getElementById("feedbackDiv").innerHTML = `<div class="feedback ${isCorrect ? 'correct' : 'wrong'}"><strong>${isCorrect ? '✅ صحيح' : '❌ خطأ'}</strong><br>📘 الإجابة الصحيحة: ${correct}<br>${exp}</div>`;
+    answered = true;
+}
+
+function checkReading(element, userBool, correct, exp) {
+    if (answered) return;
+    let isCorrect = (userBool === correct);
+    let allOpts = document.querySelectorAll("#optionsDiv .option-item");
+    allOpts.forEach(opt => opt.classList.remove("option-correct", "option-wrong"));
+    if (isCorrect) {
+        element.classList.add("option-correct");
+    } else {
+        element.classList.add("option-wrong");
+        allOpts.forEach(opt => {
+            if ((opt.innerText.includes("صح") && correct === true) || (opt.innerText.includes("خطأ") && correct === false)) {
+                opt.classList.add("option-correct");
+            }
+        });
+    }
+    userAnswers[currentIndex] = { correct: isCorrect, exp: exp, correctAns: correct ? "صح (True)" : "خطأ (False)" };
+    document.getElementById("feedbackDiv").innerHTML = `<div class="feedback ${isCorrect ? 'correct' : 'wrong'}"><strong>${isCorrect ? '✅ صحيح' : '❌ خطأ'}</strong><br>📘 الإجابة الصحيحة: ${correct ? "صح (True)" : "خطأ (False)"}<br>${exp}</div>`;
+    answered = true;
+}
+
+function checkMedical(q) {
+    if (answered) return;
+    let input = document.getElementById("answerInput").value.trim().toLowerCase();
+    let isCorrect = (input === q.ans[0].toLowerCase());
+    userAnswers[currentIndex] = { correct: isCorrect, exp: q.exp, correctAns: q.ans[0] };
+    document.getElementById("feedbackDiv").innerHTML = `<div class="feedback ${isCorrect ? 'correct' : 'wrong'}"><strong>${isCorrect ? '✅ صحيح' : '❌ خطأ'}</strong><br>📘 الإجابة الصحيحة: ${q.ans[0]}<br>${q.exp}</div>`;
+    answered = true;
+}
+
+function checkDoubleMedical(q) {
+    if (answered) return;
+    let ans1 = document.getElementById("ans1").value.trim().toLowerCase();
+    let ans2 = document.getElementById("ans2").value.trim().toLowerCase();
+    let correct1 = q.ans[0].toLowerCase();
+    let correct2 = q.ans[1].toLowerCase();
+    let isCorrect1 = (ans1 === correct1);
+    let isCorrect2 = (ans2 === correct2);
+    let allCorrect = (isCorrect1 && isCorrect2);
+    userAnswers[currentIndex] = { correct: allCorrect, exp: q.exp, correctAns: `${q.ans[0]} - ${q.ans[1]}` };
+    let fbText = allCorrect ? `✅ صحيح! <br>📘 ${q.exp}` : `❌ خطأ. <br>📘 الإجابة الصحيحة: ${q.ans[0]} - ${q.ans[1]}<br>${q.exp}`;
+    document.getElementById("feedbackDiv").innerHTML = `<div class="feedback ${allCorrect ? 'correct' : 'wrong'}"><strong>${allCorrect ? '✅ صحيح' : '❌ خطأ'}</strong><br>📘 ${fbText}</div>`;
+    answered = true;
+}
+
+function moveNext() {
+    if (!answered) { 
+        document.getElementById("feedbackDiv").innerHTML = '<div class="feedback wrong"><strong>⚠️ تنبيه</strong><br>الرجاء الإجابة على السؤال أولاً</div>'; 
+        return; 
+    }
+    if (currentIndex+1 < currentList.length) { 
+        currentIndex++; 
+        answered=false; 
+        renderQuiz(); 
+    } else { 
+        currentIndex++; 
+        renderQuiz(); 
+    }
+}
+
+function movePrev() { 
+    if (currentIndex > 0) { 
+        currentIndex--; 
+        answered=false; 
+        renderQuiz(); 
+    } 
+}
+
+document.getElementById("grammarBtn").onclick = () => showStages("grammar");
+document.getElementById("medicalBtn").onclick = () => showStages("medical");
+document.getElementById("readingBtn").onclick = () => showStages("reading");
+document.getElementById("nextBtn").onclick = moveNext;
+document.getElementById("prevBtn").onclick = movePrev;
+
+window.backToMain = backToMain;
+window.backToStages = backToStages;
+window.startStage = startStage;
+window.startReading = startReading;
+window.checkGrammar = checkGrammar;
+window.checkReading = checkReading;
+window.checkMedical = checkMedical;
+window.checkDoubleMedical = checkDoubleMedical;
+</script>
+</body>
+</html>
